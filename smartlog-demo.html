@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartLog – Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root {
+    --blue: #2B8FD0;
+    --blue-dark: #1A6FA8;
+    --blue-light: #5BB3E8;
+    --blue-pale: #EAF4FB;
+    --sky: #A8D8F0;
+    --white: #FFFFFF;
+    --gray: #6B7C8D;
+    --gray-light: #F4F8FB;
+    --text: #1C2B3A;
+    --green: #2ECC8A;
+    --orange: #F5A623;
+    --red: #E8453C;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--gray-light);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--white);
+    border-bottom: 1px solid rgba(43,143,208,0.15);
+    padding: 0 2rem;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 16px rgba(43,143,208,0.08);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 42px;
+    height: 42px;
+    background: linear-gradient(135deg, var(--blue-light), var(--blue-dark));
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(43,143,208,0.3);
+    position: relative;
+  }
+
+  .logo-icon svg { width: 24px; height: 24px; }
+
+  .logo-name {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.3rem;
+    color: var(--blue-dark);
+    letter-spacing: -0.02em;
+  }
+
+  .logo-name span { color: var(--blue-light); }
+
+  nav {
+    display: flex;
+    gap: 4px;
+  }
+
+  .nav-btn {
+    padding: 8px 18px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: var(--gray);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .nav-btn:hover { background: var(--blue-pale); color: var(--blue); }
+
+  .nav-btn.active {
+    background: var(--blue);
+    color: white;
+    font-weight: 600;
+  }
+
+  .nav-badge {
+    background: var(--orange);
+    color: white;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 10px;
+    margin-left: 4px;
+  }
+
+  /* ── SCREENS ── */
+  .screen { display: none; animation: fadeIn 0.3s ease; }
+  .screen.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── HERO ── */
+  .hero {
+    background: linear-gradient(135deg, var(--blue-dark) 0%, var(--blue) 50%, var(--blue-light) 100%);
+    color: white;
+    padding: 4rem 2rem 3rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 70% 50%, rgba(255,255,255,0.08) 0%, transparent 60%);
+  }
+
+  .hero-tag {
+    display: inline-block;
+    background: rgba(255,255,255,0.2);
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 20px;
+    padding: 6px 16px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+
+  .hero h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 2.8rem;
+    font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 1rem;
+    letter-spacing: -0.03em;
+  }
+
+  .hero p {
+    font-size: 1.05rem;
+    opacity: 0.85;
+    max-width: 480px;
+    margin: 0 auto 2rem;
+    line-height: 1.6;
+  }
+
+  .hero-stats {
+    display: flex;
+    justify-content: center;
+    gap: 3rem;
+    margin-top: 2rem;
+  }
+
+  .hero-stat { text-align: center; }
+  .hero-stat-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 2rem;
+    font-weight: 800;
+  }
+  .hero-stat-label { font-size: 0.8rem; opacity: 0.75; margin-top: 2px; }
+
+  /* ── CONTAINER ── */
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 2rem;
+  }
+
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 0.3rem;
+  }
+
+  .section-sub {
+    color: var(--gray);
+    font-size: 0.9rem;
+    margin-bottom: 1.5rem;
+  }
+
+  /* ── FORM SCREEN ── */
+  .form-card {
+    background: white;
+    border-radius: 16px;
+    padding: 2rem;
+    box-shadow: 0 4px 24px rgba(43,143,208,0.08);
+    border: 1px solid rgba(43,143,208,0.1);
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1/-1; }
+
+  label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--gray);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  input, select {
+    padding: 12px 14px;
+    border: 1.5px solid rgba(43,143,208,0.2);
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    color: var(--text);
+    background: var(--gray-light);
+    transition: all 0.2s;
+    outline: none;
+  }
+
+  input:focus, select:focus {
+    border-color: var(--blue);
+    background: white;
+    box-shadow: 0 0 0 4px rgba(43,143,208,0.1);
+  }
+
+  .route-visual {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .route-visual input { flex: 1; }
+  .route-arrow {
+    color: var(--blue);
+    font-size: 1.4rem;
+    flex-shrink: 0;
+  }
+
+  /* Slider */
+  .slider-container { display: flex; flex-direction: column; gap: 8px; }
+  .slider-row { display: flex; align-items: center; gap: 12px; }
+
+  input[type="range"] {
+    flex: 1;
+    -webkit-appearance: none;
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(to right, var(--blue) 0%, var(--blue) var(--val, 60%), #dde8f0 var(--val, 60%));
+    border: none;
+    box-shadow: none;
+    padding: 0;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--blue);
+    border: 3px solid white;
+    box-shadow: 0 2px 8px rgba(43,143,208,0.4);
+  }
+
+  .slider-val {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: var(--blue);
+    min-width: 45px;
+    text-align: right;
+  }
+
+  /* Price result */
+  .price-result {
+    background: linear-gradient(135deg, var(--blue) 0%, var(--blue-dark) 100%);
+    border-radius: 14px;
+    padding: 1.5rem 2rem;
+    color: white;
+    display: none;
+    margin-top: 1.5rem;
+    animation: slideUp 0.4s ease;
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .price-result.show { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+
+  .price-label { font-size: 0.85rem; opacity: 0.8; margin-bottom: 4px; }
+  .price-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 2.4rem;
+    font-weight: 800;
+  }
+
+  .price-breakdown {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    text-align: right;
+  }
+
+  .price-item {
+    font-size: 0.82rem;
+    opacity: 0.8;
+  }
+
+  .price-item strong { opacity: 1; font-weight: 600; }
+
+  .btn {
+    padding: 13px 28px;
+    border-radius: 10px;
+    border: none;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--blue), var(--blue-dark));
+    color: white;
+    box-shadow: 0 4px 14px rgba(43,143,208,0.35);
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(43,143,208,0.45);
+  }
+
+  .btn-primary:active { transform: translateY(0); }
+
+  .btn-outline {
+    background: white;
+    color: var(--blue);
+    border: 1.5px solid var(--blue);
+  }
+
+  .btn-outline:hover { background: var(--blue-pale); }
+
+  .btn-success {
+    background: linear-gradient(135deg, var(--green), #22a870);
+    color: white;
+    box-shadow: 0 4px 14px rgba(46,204,138,0.3);
+  }
+
+  .btn-success:hover { transform: translateY(-1px); }
+
+  .form-actions {
+    display: flex;
+    gap: 1rem;
+    margin-top: 1.5rem;
+    justify-content: flex-end;
+  }
+
+  /* ── MARKETPLACE ── */
+  .filters {
+    background: white;
+    border-radius: 14px;
+    padding: 1rem 1.5rem;
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 2px 12px rgba(43,143,208,0.07);
+    border: 1px solid rgba(43,143,208,0.1);
+  }
+
+  .filter-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--gray);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .filter-btn {
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1.5px solid rgba(43,143,208,0.2);
+    background: transparent;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.83rem;
+    font-weight: 500;
+    color: var(--gray);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .filter-btn:hover, .filter-btn.active {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: white;
+  }
+
+  .listings { display: flex; flex-direction: column; gap: 1rem; }
+
+  .listing-card {
+    background: white;
+    border-radius: 14px;
+    padding: 1.4rem 1.6rem;
+    border: 1.5px solid rgba(43,143,208,0.1);
+    box-shadow: 0 2px 12px rgba(43,143,208,0.06);
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 1rem;
+    align-items: center;
+    transition: all 0.2s;
+    cursor: pointer;
+  }
+
+  .listing-card:hover {
+    border-color: var(--blue);
+    box-shadow: 0 4px 20px rgba(43,143,208,0.15);
+    transform: translateY(-1px);
+  }
+
+  .listing-route {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .listing-city {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1.05rem;
+    color: var(--text);
+  }
+
+  .listing-arrow {
+    color: var(--blue);
+    font-size: 1.1rem;
+  }
+
+  .listing-meta {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .meta-chip {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.82rem;
+    color: var(--gray);
+  }
+
+  .meta-chip svg { width: 14px; height: 14px; opacity: 0.6; }
+
+  .capacity-bar {
+    width: 80px;
+    height: 6px;
+    background: #e0ecf5;
+    border-radius: 3px;
+    overflow: hidden;
+    display: inline-block;
+    vertical-align: middle;
+    margin-left: 4px;
+  }
+
+  .capacity-fill {
+    height: 100%;
+    background: linear-gradient(to right, var(--green), #22c77a);
+    border-radius: 3px;
+  }
+
+  .listing-right {
+    text-align: right;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+  }
+
+  .listing-price {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.4rem;
+    color: var(--blue-dark);
+  }
+
+  .listing-date {
+    font-size: 0.8rem;
+    color: var(--gray);
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .badge-green { background: rgba(46,204,138,0.12); color: #1a9e6a; }
+  .badge-orange { background: rgba(245,166,35,0.12); color: #c07800; }
+  .badge-blue { background: rgba(43,143,208,0.12); color: var(--blue-dark); }
+
+  /* ── TRACKING ── */
+  #map {
+    width: 100%;
+    height: 380px;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 4px 24px rgba(43,143,208,0.15);
+    border: 1px solid rgba(43,143,208,0.15);
+    margin-bottom: 1.5rem;
+  }
+
+  .tracking-card {
+    background: white;
+    border-radius: 16px;
+    padding: 1.5rem 2rem;
+    box-shadow: 0 4px 24px rgba(43,143,208,0.08);
+    border: 1px solid rgba(43,143,208,0.1);
+  }
+
+  .tracking-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .tracking-id {
+    font-size: 0.8rem;
+    color: var(--gray);
+    margin-bottom: 4px;
+  }
+
+  .tracking-route {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.2rem;
+    font-weight: 700;
+  }
+
+  .tracking-status {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+  }
+
+  .status-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    margin-right: 6px;
+    animation: pulse 1.5s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(1.3); }
+  }
+
+  .progress-steps {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    position: relative;
+    margin-bottom: 1.5rem;
+  }
+
+  .progress-steps::before {
+    content: '';
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    right: 14px;
+    height: 2px;
+    background: #dde8f0;
+    z-index: 0;
+  }
+
+  .progress-line {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    height: 2px;
+    background: linear-gradient(to right, var(--blue), var(--blue-light));
+    z-index: 1;
+    transition: width 0.5s ease;
+  }
+
+  .step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    z-index: 2;
+    width: 80px;
+    text-align: center;
+  }
+
+  .step-dot {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 2px solid #dde8f0;
+    background: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    transition: all 0.4s;
+  }
+
+  .step.done .step-dot {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: white;
+  }
+
+  .step.current .step-dot {
+    background: white;
+    border-color: var(--blue);
+    color: var(--blue);
+    box-shadow: 0 0 0 4px rgba(43,143,208,0.2);
+  }
+
+  .step-label {
+    font-size: 0.75rem;
+    color: var(--gray);
+    font-weight: 500;
+  }
+
+  .step.done .step-label, .step.current .step-label { color: var(--blue-dark); font-weight: 600; }
+
+  .tracking-info-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+
+  .info-box {
+    background: var(--gray-light);
+    border-radius: 10px;
+    padding: 1rem;
+    text-align: center;
+  }
+
+  .info-box-val {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: var(--blue-dark);
+    margin-bottom: 2px;
+  }
+
+  .info-box-label {
+    font-size: 0.75rem;
+    color: var(--gray);
+  }
+
+  .track-btn-row {
+    display: flex;
+    gap: 1rem;
+    margin-top: 1.5rem;
+  }
+
+  /* ── NOTIFICATION ── */
+  .toast {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    background: white;
+    border-radius: 12px;
+    padding: 1rem 1.4rem;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+    border-left: 4px solid var(--green);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transform: translateY(100px);
+    opacity: 0;
+    transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    z-index: 999;
+    max-width: 320px;
+  }
+
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast-icon { font-size: 1.3rem; }
+  .toast-text { font-size: 0.88rem; font-weight: 500; line-height: 1.4; }
+  .toast-text strong { display: block; font-weight: 700; }
+
+  /* Truck icon on map */
+  .truck-marker {
+    background: var(--blue);
+    border: 3px solid white;
+    border-radius: 50%;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(43,143,208,0.4);
+    font-size: 1rem;
+  }
+
+  /* ── HOMEPAGE ── */
+  .features {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+    margin: 2rem 0;
+  }
+
+  .feature-card {
+    background: white;
+    border-radius: 16px;
+    padding: 1.8rem;
+    box-shadow: 0 4px 20px rgba(43,143,208,0.07);
+    border: 1px solid rgba(43,143,208,0.1);
+    text-align: center;
+    transition: all 0.25s;
+    cursor: pointer;
+  }
+
+  .feature-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 28px rgba(43,143,208,0.15);
+    border-color: var(--blue);
+  }
+
+  .feature-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, var(--blue-pale), #d0eaf7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    margin: 0 auto 1rem;
+  }
+
+  .feature-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1rem;
+    margin-bottom: 0.5rem;
+    color: var(--text);
+  }
+
+  .feature-desc { font-size: 0.85rem; color: var(--gray); line-height: 1.5; }
+
+  .cta-banner {
+    background: linear-gradient(135deg, var(--blue-dark), var(--blue));
+    border-radius: 16px;
+    padding: 2rem;
+    color: white;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-top: 1rem;
+  }
+
+  .cta-text h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .cta-text p { font-size: 0.88rem; opacity: 0.8; }
+
+  .btn-white {
+    background: white;
+    color: var(--blue-dark);
+    font-weight: 700;
+    padding: 12px 24px;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  .btn-white:hover { transform: scale(1.03); }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">
+      <!-- Globe + arrows SVG matching their logo -->
+      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="12" cy="12" r="9" stroke="white" stroke-width="1.5"/>
+        <ellipse cx="12" cy="12" rx="4" ry="9" stroke="white" stroke-width="1.5"/>
+        <line x1="3" y1="12" x2="21" y2="12" stroke="white" stroke-width="1.5"/>
+        <path d="M5 7.5 Q8 9 12 9 Q16 9 19 7.5" stroke="white" stroke-width="1.2" fill="none"/>
+        <path d="M5 16.5 Q8 15 12 15 Q16 15 19 16.5" stroke="white" stroke-width="1.2" fill="none"/>
+        <!-- arrows -->
+        <path d="M15 4.5 L18 6 L15 7.5" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <path d="M9 16.5 L6 18 L9 19.5" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      </svg>
+    </div>
+    <span class="logo-name">Smart<span>Log</span></span>
+  </div>
+  <nav>
+    <button class="nav-btn active" onclick="showScreen('home')">Home</button>
+    <button class="nav-btn" onclick="showScreen('publish')">Post a Route</button>
+    <button class="nav-btn" onclick="showScreen('marketplace')">Marketplace <span class="nav-badge">7</span></button>
+    <button class="nav-btn" onclick="showScreen('tracking')">Live Tracking</button>
+  </nav>
+</header>
+
+<!-- ══════════════ HOME ══════════════ -->
+<div id="screen-home" class="screen active">
+  <div class="hero">
+    <div class="hero-tag">🚛 Collaborative Logistics</div>
+    <h1>Every empty km<br>is a wasted cost.</h1>
+    <p>SmartLog connects businesses to share available truck space and cut transportation costs — for everyone.</p>
+    <div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;">
+      <button class="btn btn-white" onclick="showScreen('publish')">Post a Route</button>
+      <button class="btn" style="background:rgba(255,255,255,0.15);color:white;border:1.5px solid rgba(255,255,255,0.4);" onclick="showScreen('marketplace')">Browse Listings</button>
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <div class="hero-stat-num">40%</div>
+        <div class="hero-stat-label">average savings</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-num">1,200+</div>
+        <div class="hero-stat-label">optimized routes</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-num">280t</div>
+        <div class="hero-stat-label">CO₂ saved</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="features">
+      <div class="feature-card" onclick="showScreen('publish')">
+        <div class="feature-icon">📣</div>
+        <div class="feature-title">Post a Listing</div>
+        <div class="feature-desc">Enter your route and available space. SmartLog automatically calculates a fair price.</div>
+      </div>
+      <div class="feature-card" onclick="showScreen('marketplace')">
+        <div class="feature-icon">🔍</div>
+        <div class="feature-title">Find Transport</div>
+        <div class="feature-desc">Browse available listings and book the space you need in just a few clicks.</div>
+      </div>
+      <div class="feature-card" onclick="showScreen('tracking')">
+        <div class="feature-icon">📍</div>
+        <div class="feature-title">Real-Time Tracking</div>
+        <div class="feature-desc">Follow your goods at every step of the journey from your client dashboard.</div>
+      </div>
+    </div>
+    <div class="cta-banner">
+      <div class="cta-text">
+        <h3>Ready to optimize your transport?</h3>
+        <p>Join 340 companies using SmartLog across France and Belgium.</p>
+      </div>
+      <button class="btn-white" onclick="showScreen('publish')">Get Started →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ PUBLISH ══════════════ -->
+<div id="screen-publish" class="screen">
+  <div class="container">
+    <div class="section-title">Post a Route</div>
+    <div class="section-sub">SmartLog analyses your route and suggests an optimised price before publishing.</div>
+
+    <div class="form-card">
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>Route</label>
+          <div class="route-visual">
+            <input type="text" id="from" value="Tournai, Belgium" placeholder="Departure city">
+            <span class="route-arrow">→</span>
+            <input type="text" id="to" value="Arcachon, France" placeholder="Destination city">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Departure Date</label>
+          <input type="date" id="dep-date" value="2026-04-14">
+        </div>
+
+        <div class="form-group">
+          <label>Cargo Type</label>
+          <select id="cargo-type">
+            <option>Pallets</option>
+            <option>Bulk</option>
+            <option>Refrigerated</option>
+            <option>Fragile</option>
+            <option>Materials</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Total Truck Capacity</label>
+          <select id="truck-size">
+            <option value="33">Semi-trailer (33 pallets)</option>
+            <option value="18">Rigid truck (18 pallets)</option>
+            <option value="8">Van (8 pallets)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Available Space to Share</label>
+          <div class="slider-container">
+            <div class="slider-row">
+              <input type="range" min="10" max="90" value="60" id="space-slider" oninput="updateSlider(this)">
+              <span class="slider-val" id="slider-display">60%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:center;margin-top:0.5rem;">
+        <button class="btn btn-primary" onclick="calculatePrice()">⚡ Calculate SmartLog Price</button>
+      </div>
+
+      <div class="price-result" id="price-result">
+        <div>
+          <div class="price-label">SmartLog Suggested Price</div>
+          <div class="price-num" id="price-display">—</div>
+          <div style="font-size:0.8rem;opacity:0.75;margin-top:4px">Validated by our pricing algorithm</div>
+        </div>
+        <div class="price-breakdown">
+          <div class="price-item">📏 Distance: <strong id="dist-display">—</strong></div>
+          <div class="price-item">📦 Space: <strong id="space-display">—</strong></div>
+          <div class="price-item">⛽ Fuel: <strong id="fuel-display">—</strong></div>
+          <div class="price-item">👤 Driver: <strong id="driver-display">—</strong></div>
+        </div>
+      </div>
+
+      <div class="form-actions" id="publish-actions" style="display:none;">
+        <button class="btn btn-outline" onclick="resetForm()">Edit</button>
+        <button class="btn btn-success" onclick="publishOffer()">✓ Accept & Publish</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ MARKETPLACE ══════════════ -->
+<div id="screen-marketplace" class="screen">
+  <div class="container">
+    <div class="section-title">Route Marketplace</div>
+    <div class="section-sub">7 listings available — Click on a listing to book</div>
+
+    <div class="filters">
+      <span class="filter-label">Filter:</span>
+      <button class="filter-btn active" onclick="filterListings('all',this)">All</button>
+      <button class="filter-btn" onclick="filterListings('fr',this)">🇫🇷 France</button>
+      <button class="filter-btn" onclick="filterListings('be',this)">🇧🇪 Belgium</button>
+      <button class="filter-btn" onclick="filterListings('ref',this)">❄️ Refrigerated</button>
+    </div>
+
+    <div class="listings" id="listings-container"></div>
+  </div>
+</div>
+
+<!-- ══════════════ TRACKING ══════════════ -->
+<div id="screen-tracking" class="screen">
+  <div class="container">
+    <div class="section-title">Live Tracking</div>
+    <div class="section-sub">Order SL-2026-0892 · Tournai → Arcachon</div>
+
+    <div id="map"></div>
+
+    <div class="tracking-card">
+      <div class="tracking-header">
+        <div>
+          <div class="tracking-id">Reference: SL-2026-0892</div>
+          <div class="tracking-route">Tournai, Belgium → Arcachon, France</div>
+        </div>
+        <div class="tracking-status">
+          <div><span class="status-dot"></span><strong>In Transit</strong></div>
+          <div class="badge badge-green">Delivery est. Apr 14</div>
+        </div>
+      </div>
+
+      <!-- Steps -->
+      <div class="progress-steps" id="progress-steps">
+        <div class="progress-line" id="progress-line" style="width: 0%"></div>
+        <div class="step done" id="step-0">
+          <div class="step-dot">✓</div>
+          <div class="step-label">Picked Up</div>
+        </div>
+        <div class="step done" id="step-1">
+          <div class="step-dot">✓</div>
+          <div class="step-label">In Transit</div>
+        </div>
+        <div class="step current" id="step-2">
+          <div class="step-dot">→</div>
+          <div class="step-label">En Route</div>
+        </div>
+        <div class="step" id="step-3">
+          <div class="step-dot">○</div>
+          <div class="step-label">Delivered</div>
+        </div>
+      </div>
+
+      <div class="tracking-info-grid">
+        <div class="info-box">
+          <div class="info-box-val" id="eta-val">~4h30</div>
+          <div class="info-box-label">Estimated time left</div>
+        </div>
+        <div class="info-box">
+          <div class="info-box-val" id="km-val">312 km</div>
+          <div class="info-box-label">Distance remaining</div>
+        </div>
+        <div class="info-box">
+          <div class="info-box-val">Jean-L. M.</div>
+          <div class="info-box-label">Assigned driver</div>
+        </div>
+      </div>
+
+      <div class="track-btn-row">
+        <button class="btn btn-primary" onclick="animateTruck()">▶ Simulate Live Journey</button>
+        <button class="btn btn-outline" onclick="showScreen('marketplace')">← Back to Listings</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <div class="toast-icon" id="toast-icon">✅</div>
+  <div class="toast-text" id="toast-text"></div>
+</div>
+
+<script>
+// ── NAVIGATION ──
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+  const btns = document.querySelectorAll('.nav-btn');
+  const map = { home: 0, publish: 1, marketplace: 2, tracking: 3 };
+  if (btns[map[id]]) btns[map[id]].classList.add('active');
+  if (id === 'tracking') initMap();
+  if (id === 'marketplace') renderListings();
+}
+
+// ── SLIDER ──
+function updateSlider(el) {
+  document.getElementById('slider-display').textContent = el.value + '%';
+  el.style.setProperty('--val', el.value + '%');
+}
+// init slider style
+window.addEventListener('DOMContentLoaded', () => {
+  const sl = document.getElementById('space-slider');
+  sl.style.setProperty('--val', sl.value + '%');
+  renderListings();
+});
+
+// ── PRICE CALC ──
+function calculatePrice() {
+  const from = document.getElementById('from').value || 'Tournai';
+  const to = document.getElementById('to').value || 'Arcachon';
+  const space = parseInt(document.getElementById('space-slider').value);
+  const truckVal = parseInt(document.getElementById('truck-size').value);
+
+  // Simulated distance
+  const distances = {
+    'Tournai, Belgium|Arcachon, France': 892,
+    'Paris, France|Lyon, France': 465,
+    'Brussels, Belgium|Marseille, France': 1063,
+  };
+  let dist = distances[from + '|' + to] || Math.floor(400 + Math.random() * 600);
+
+  const palettes = Math.round(truckVal * space / 100);
+  const fuel = Math.round(dist * 0.35);
+  const driver = Math.round(dist * 0.18);
+  const margin = Math.round((fuel + driver) * 0.15);
+  const total = fuel + driver + margin;
+  const perPalette = Math.round(total / palettes);
+  const price = perPalette * palettes;
+
+  document.getElementById('dist-display').textContent = dist + ' km';
+  document.getElementById('space-display').textContent = space + '% (' + palettes + ' pallets)';
+  document.getElementById('fuel-display').textContent = fuel + ' €';
+  document.getElementById('driver-display').textContent = driver + ' €';
+  document.getElementById('price-display').textContent = price + ' €';
+
+  const pr = document.getElementById('price-result');
+  pr.classList.add('show');
+  document.getElementById('publish-actions').style.display = 'flex';
+}
+
+function resetForm() {
+  document.getElementById('price-result').classList.remove('show');
+  document.getElementById('publish-actions').style.display = 'none';
+}
+
+function publishOffer() {
+  showToast('🎉', '<strong>Listing published!</strong>Your route is now live on the Marketplace.');
+  setTimeout(() => showScreen('marketplace'), 1800);
+}
+
+// ── TOAST ──
+function showToast(icon, text) {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-icon').textContent = icon;
+  document.getElementById('toast-text').innerHTML = text;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+// ── LISTINGS DATA ──
+const allListings = [
+  { id: 1, from: 'Tournai', to: 'Arcachon', country: 'fr', date: 'Apr 14', space: 60, type: 'Pallets', price: 680, badge: 'Available', badgeClass: 'badge-green' },
+  { id: 2, from: 'Brussels', to: 'Lyon', country: 'fr', date: 'Apr 15', space: 35, type: 'Bulk', price: 420, badge: '2 spots left', badgeClass: 'badge-orange' },
+  { id: 3, from: 'Lille', to: 'Bordeaux', country: 'fr', date: 'Apr 16', space: 80, type: 'Refrigerated', price: 890, badge: 'Refrigerated', badgeClass: 'badge-blue', isRef: true },
+  { id: 4, from: 'Paris', to: 'Nantes', country: 'fr', date: 'Apr 14', space: 45, type: 'Fragile', price: 310, badge: 'Available', badgeClass: 'badge-green' },
+  { id: 5, from: 'Ghent', to: 'Marseille', country: 'be', date: 'Apr 17', space: 70, type: 'Pallets', price: 1100, badge: 'Available', badgeClass: 'badge-green' },
+  { id: 6, from: 'Liège', to: 'Strasbourg', country: 'be', date: 'Apr 15', space: 50, type: 'Bulk', price: 540, badge: 'Available', badgeClass: 'badge-green' },
+  { id: 7, from: 'Rennes', to: 'Nice', country: 'fr', date: 'Apr 18', space: 25, type: 'Refrigerated', price: 760, badge: '1 spot left', badgeClass: 'badge-orange', isRef: true },
+];
+
+let activeFilter = 'all';
+
+function filterListings(f, btn) {
+  activeFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderListings();
+}
+
+function renderListings() {
+  const container = document.getElementById('listings-container');
+  if (!container) return;
+  let filtered = allListings;
+  if (activeFilter === 'fr') filtered = allListings.filter(l => l.country === 'fr');
+  if (activeFilter === 'be') filtered = allListings.filter(l => l.country === 'be');
+  if (activeFilter === 'ref') filtered = allListings.filter(l => l.isRef);
+
+  container.innerHTML = filtered.map(l => `
+    <div class="listing-card" onclick="bookListing('${l.from}', '${l.to}')">
+      <div>
+        <div class="listing-route">
+          <span class="listing-city">${l.from}</span>
+          <span class="listing-arrow">→</span>
+          <span class="listing-city">${l.to}</span>
+          <span class="badge ${l.badgeClass}" style="margin-left:8px">${l.badge}</span>
+        </div>
+        <div class="listing-meta">
+          <span class="meta-chip">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            ${l.date}
+          </span>
+          <span class="meta-chip">
+            📦 ${l.type}
+          </span>
+          <span class="meta-chip">
+            Available space:
+            <span class="capacity-bar"><span class="capacity-fill" style="width:${l.space}%"></span></span>
+            ${l.space}%
+          </span>
+        </div>
+      </div>
+      <div class="listing-right">
+        <div class="listing-price">${l.price} €</div>
+        <div class="listing-date">SmartLog Price</div>
+        <button class="btn btn-primary" style="padding:8px 16px;font-size:0.82rem;">Book</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function bookListing(from, to) {
+  showToast('📦', `<strong>Booking confirmed!</strong>${from} → ${to} · Live tracking now available.`);
+  setTimeout(() => showScreen('tracking'), 1800);
+}
+
+// ── MAP & TRACKING ──
+let mapInstance = null;
+let truckMarker = null;
+let animating = false;
+
+const TOURNAI = [50.6051, 3.3885];
+const ARCACHON = [44.6572, -1.1678];
+const WAYPOINTS = [
+  [50.6051, 3.3885],
+  [50.2, 2.8],
+  [49.4, 2.1],
+  [48.5, 1.8],
+  [47.2, 1.2],
+  [46.0, 0.5],
+  [44.8, -0.5],
+  [44.6572, -1.1678],
+];
+
+function initMap() {
+  if (mapInstance) return;
+
+  mapInstance = L.map('map', { zoomControl: true }).setView([47.8, 1.0], 6);
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap'
+  }).addTo(mapInstance);
+
+  // Draw route
+  const routeLine = L.polyline(WAYPOINTS, {
+    color: '#2B8FD0',
+    weight: 4,
+    opacity: 0.7,
+    dashArray: '8, 6'
+  }).addTo(mapInstance);
+
+  // Markers
+  const iconStyle = (emoji, bg) => L.divIcon({
+    html: `<div style="background:${bg};border:3px solid white;border-radius:50%;width:32px;height:32px;display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 3px 10px rgba(0,0,0,0.2)">${emoji}</div>`,
+    iconSize: [32, 32],
+    iconAnchor: [16, 16],
+    className: ''
+  });
+
+  L.marker(TOURNAI, { icon: iconStyle('🏭', '#1A6FA8') })
+    .addTo(mapInstance)
+    .bindPopup('<strong>Tournai</strong><br>Departure point');
+
+  L.marker(ARCACHON, { icon: iconStyle('🏁', '#2ECC8A') })
+    .addTo(mapInstance)
+    .bindPopup('<strong>Arcachon</strong><br>Final destination');
+
+  // Truck at ~60% of route
+  const truckPos = interpolateRoute(0.62);
+  const truckIcon = L.divIcon({
+    html: `<div style="background:#2B8FD0;border:3px solid white;border-radius:50%;width:38px;height:38px;display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 4px 14px rgba(43,143,208,0.5)">🚛</div>`,
+    iconSize: [38, 38],
+    iconAnchor: [19, 19],
+    className: ''
+  });
+
+  truckMarker = L.marker(truckPos, { icon: truckIcon })
+    .addTo(mapInstance)
+    .bindPopup('<strong>SL-2026-0892</strong><br>In transit · ~4h30 remaining');
+
+  // Progress line (done portion)
+  const donePoints = WAYPOINTS.slice(0, 6);
+  L.polyline(donePoints, { color: '#2B8FD0', weight: 5, opacity: 1 }).addTo(mapInstance);
+
+  setTimeout(() => {
+    document.getElementById('progress-line').style.width = '55%';
+  }, 300);
+}
+
+function interpolateRoute(t) {
+  const total = WAYPOINTS.length - 1;
+  const seg = t * total;
+  const i = Math.min(Math.floor(seg), total - 1);
+  const frac = seg - i;
+  const a = WAYPOINTS[i], b = WAYPOINTS[i + 1];
+  return [a[0] + (b[0] - a[0]) * frac, a[1] + (b[1] - a[1]) * frac];
+}
+
+let truckProgress = 0.62;
+let animInterval = null;
+
+function animateTruck() {
+  if (animating) return;
+  animating = true;
+  truckProgress = 0.62;
+
+  const btn = document.querySelector('.track-btn-row .btn-primary');
+  btn.textContent = '⏳ Simulation running...';
+  btn.disabled = true;
+
+  animInterval = setInterval(() => {
+    truckProgress += 0.008;
+    if (truckProgress >= 1) {
+      truckProgress = 1;
+      clearInterval(animInterval);
+      animating = false;
+
+      // Update UI to delivered
+      document.getElementById('step-3').classList.add('done');
+      document.getElementById('step-3').classList.remove('current');
+      document.getElementById('step-3').querySelector('.step-dot').textContent = '✓';
+      document.getElementById('step-2').querySelector('.step-dot').textContent = '✓';
+      document.getElementById('step-2').classList.remove('current');
+      document.getElementById('progress-line').style.width = '100%';
+      document.getElementById('eta-val').textContent = 'Delivered!';
+      document.getElementById('km-val').textContent = '0 km';
+
+      btn.textContent = '✅ Delivery completed';
+      btn.style.background = 'linear-gradient(135deg,#2ECC8A,#22a870)';
+
+      showToast('🎉', '<strong>Delivery confirmed!</strong>Your goods have arrived in Arcachon.');
+    }
+
+    const pos = interpolateRoute(truckProgress);
+    truckMarker.setLatLng(pos);
+
+    // Update info
+    const remaining = Math.round((1 - truckProgress) * 892);
+    const hours = Math.floor(remaining / 90);
+    const mins = Math.round((remaining / 90 - hours) * 60);
+    document.getElementById('eta-val').textContent = hours + 'h' + String(mins).padStart(2,'0');
+    document.getElementById('km-val').textContent = remaining + ' km';
+
+    // Progress bar
+    const pct = Math.round(truckProgress * 100);
+    document.getElementById('progress-line').style.width = pct + '%';
+
+  }, 120);
+}
+</script>
+</body>
+</html>
